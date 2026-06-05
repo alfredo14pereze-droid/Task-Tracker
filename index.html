@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Mi Productividad</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f9f9f9;color:#1a1a1a;min-height:100vh}
+  .app{max-width:720px;margin:0 auto;padding:1.25rem 1rem 3rem}
+  h1{font-size:1.35rem;font-weight:600;margin-bottom:1.25rem}
+  button{cursor:pointer;font-family:inherit}
+
+  .metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:1.25rem}
+  .metric{background:#fff;border:1px solid #e5e5e5;border-radius:10px;padding:12px 14px}
+  .metric-label{font-size:11px;color:#777;margin-bottom:5px}
+  .metric-val{font-size:20px;font-weight:600;margin-bottom:6px}
+  .bar-track{background:#e5e5e5;border-radius:99px;height:5px}
+  .bar-fill{border-radius:99px;height:5px;transition:width .4s}
+  .metric-pct{font-size:11px;color:#999;margin-top:3px}
+  .metric.green{background:#eaf3de}.metric.green .metric-label,.metric.green .metric-pct{color:#3b6d11}.metric.green .metric-val{color:#3b6d11}
+
+  .row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:.875rem}
+  .vbtn{background:transparent;color:#555;border:1px solid #ddd;border-radius:8px;padding:5px 13px;font-size:12.5px}
+  .vbtn.active{background:#1a1a1a;color:#fff;border-color:#1a1a1a;font-weight:500}
+  .chip{background:transparent;color:#999;border:1px solid #ddd;border-radius:99px;padding:3px 10px;font-size:11.5px}
+  .chip.active{background:#e8f1fb;color:#185fa5;border-color:#85b7eb}
+  .chip.alta{background:#fcebeb;color:#a32d2d;border-color:#f09595}
+  .chip.media{background:#faeeda;color:#854f0b;border-color:#ef9f27}
+  .chip.baja{background:#eaf3de;color:#3b6d11;border-color:#97c459}
+  .chip.pending{background:#f3f4f6;color:#6b7280;border-color:#d1d5db}
+  .chip.in_progress{background:#e6f1fb;color:#185fa5;border-color:#85b7eb}
+  .chip.done{background:#eaf3de;color:#3b6d11;border-color:#97c459}
+
+  .add-btn{background:#1a1a1a;color:#fff;border:none;border-radius:8px;padding:8px 16px;font-size:13.5px;font-weight:500}
+  .header{display:flex;justify-content:space-between;align-items:center;margin-bottom:1.25rem}
+
+  .nav-row{display:flex;align-items:center;gap:8px;margin-bottom:.875rem}
+  .nav-arrow{background:transparent;border:1px solid #ddd;border-radius:7px;padding:4px 10px;font-size:13px;color:#555}
+  .nav-lbl{font-size:13px;font-weight:500;min-width:150px;text-align:center}
+
+  .alert{background:#fcebeb;border:1px solid #f09595;border-radius:9px;padding:9px 13px;margin-bottom:.875rem;font-size:12.5px;color:#a32d2d;display:flex;align-items:center;gap:7px}
+
+  .card{background:#fff;border:1px solid #e5e5e5;border-radius:10px;padding:12px 14px;margin-bottom:8px;display:flex;gap:10px;align-items:flex-start;transition:opacity .2s}
+  .card.done-card{opacity:.5}
+  .card.overdue{border-color:#f09595}
+  .card.in-progress-card{border-left:3px solid #85b7eb}
+  .card-body{flex:1;min-width:0}
+  .card-title{font-size:14.5px;font-weight:500;margin-bottom:5px}
+  .card-title.done{text-decoration:line-through}
+  .badges{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+  .badge{font-size:10.5px;padding:2px 8px;border-radius:99px;border:1px solid #ddd;background:#f5f5f5;color:#777;white-space:nowrap}
+  .badge.alta{background:#fcebeb;color:#a32d2d;border-color:#f09595}
+  .badge.media{background:#faeeda;color:#854f0b;border-color:#ef9f27}
+  .badge.baja{background:#eaf3de;color:#3b6d11;border-color:#97c459}
+  .badge.recur{background:#e6f1fb;color:#185fa5;border-color:#85b7eb}
+  .badge.overdue{background:#fcebeb;color:#a32d2d;border-color:#f09595}
+  .badge.in-progress{background:#e6f1fb;color:#185fa5;border-color:#85b7eb}
+  .card-actions{display:flex;gap:4px;align-items:center;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end}
+  .status-btn{display:flex;align-items:center;gap:3px;padding:3px 9px;border-radius:99px;font-size:11px;font-weight:500;border:1px solid;cursor:pointer;white-space:nowrap}
+  .status-btn.pending{background:#f3f4f6;color:#6b7280;border-color:#d1d5db}
+  .status-btn.in_progress{background:#e6f1fb;color:#185fa5;border-color:#85b7eb}
+  .status-btn.done{background:#eaf3de;color:#3b6d11;border-color:#97c459}
+  .icon-btn{background:transparent;border:none;color:#aaa;padding:4px;font-size:15px;line-height:1}
+  .icon-btn.del{color:#e24b4a}
+  .gcal-btn{display:flex;align-items:center;gap:3px;padding:3px 8px;border-radius:99px;border:1px solid #85b7eb;background:#e6f1fb;color:#185fa5;font-size:11px;font-weight:500;text-decoration:none;white-space:nowrap}
+
+  /* History */
+  .history-group{margin-bottom:1.25rem}
+  .history-date{font-size:12px;font-weight:600;color:#999;text-transform:uppercase;letter-spacing:.05em;padding:6px 0 8px;border-bottom:1px solid #eee;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+  .history-date .count{background:#f0f0f0;color:#888;border-radius:99px;padding:1px 8px;font-size:11px;font-weight:500}
+  .history-card{background:#fff;border:1px solid #e5e5e5;border-radius:10px;padding:10px 14px;margin-bottom:6px;opacity:.7;display:flex;gap:10px;align-items:flex-start}
+  .history-card .card-title{font-size:13.5px;text-decoration:line-through;color:#999}
+
+  .rec-card{background:#fff;border:1px solid #e5e5e5;border-radius:10px;padding:14px 16px;margin-bottom:10px}
+  .rec-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+  .rec-stat{background:#f5f5f5;border-radius:8px;padding:8px;text-align:center}
+  .rec-stat-label{font-size:10px;color:#999;margin-bottom:2px}
+  .rec-stat-val{font-size:15px;font-weight:600}
+
+  .export-bar{display:flex;justify-content:flex-end;margin-bottom:.75rem}
+  .export-btn{display:flex;align-items:center;gap:5px;padding:5px 12px;border-radius:8px;border:1px solid #ddd;background:#f5f5f5;color:#555;font-size:12px}
+
+  .empty{text-align:center;color:#bbb;padding:2rem 0;font-size:13.5px}
+
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:flex-start;justify-content:center;z-index:100;padding:20px 1rem;overflow-y:auto}
+  .modal{background:#fff;border-radius:12px;border:1px solid #e5e5e5;padding:1.5rem;width:100%;max-width:440px}
+  .modal h2{font-size:15px;font-weight:600;margin-bottom:2px}
+  .form-label{font-size:12.5px;color:#666;display:block;margin:11px 0 3px}
+  .form-input{width:100%;border:1px solid #ddd;border-radius:7px;padding:7px 9px;font-size:13.5px;font-family:inherit;outline:none}
+  .form-input:focus{border-color:#999}
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .form-row{display:flex;gap:8px;margin-top:1rem}
+  .save-btn{flex:1;background:#1a1a1a;color:#fff;border:none;border-radius:8px;padding:9px;font-size:13.5px;font-weight:500}
+  .cancel-btn{flex:1;background:transparent;border:1px solid #ddd;border-radius:8px;padding:9px;font-size:13.5px;color:#555}
+  .cal-toggle-row{display:flex;align-items:center;gap:8px;margin-top:12px;padding:9px 11px;border-radius:8px;border:1px solid #e5e5e5;background:#f9f9f9}
+  .cal-toggle-row label{font-size:13px;cursor:pointer}
+  .day-btn{padding:4px 9px;border-radius:99px;font-size:11.5px;cursor:pointer;border:1px solid #ddd;background:transparent;color:#999}
+  .day-btn.active{background:#e8f1fb;color:#185fa5;border-color:#85b7eb}
+  .confirm-modal{text-align:center}
+  .confirm-modal .icon{font-size:26px;margin-bottom:8px;display:block}
+
+  .loader{text-align:center;padding:2rem;color:#aaa;font-size:13px}
+  .spinner{display:inline-block;width:20px;height:20px;border:2px solid #ddd;border-top-color:#888;border-radius:50%;animation:spin .7s linear infinite;margin-bottom:8px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  .sync{font-size:11px;color:#aaa;text-align:right;margin-bottom:.5rem;min-height:16px}
+  .sync.saving{color:#185fa5}
+  .sync.error{color:#e24b4a}
+
+  @media(max-width:480px){
+    .metrics{grid-template-columns:repeat(3,1fr)}
+    .metric{padding:9px 10px}
+    .metric-val{font-size:17px}
+    .card-actions{gap:3px}
+    .status-btn{font-size:10px;padding:2px 7px}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <h1>Mi productividad</h1>
+    <button class="add-btn" onclick="openForm()">＋ Nueva tarea</button>
+  </div>
+  <div class="metrics" id="metrics"></div>
+  <div id="alert-bar"></div>
+  <div class="sync" id="sync-status"></div>
+  <div class="row" id="view-nav"></div>
+  <div id="period-nav"></div>
+  <div class="row" id="cat-filter"></div>
+  <div class="row" id="pri-filter"></div>
+  <div class="row" id="status-filter"></div>
+  <div id="export-bar"></div>
+  <div id="task-list"></div>
+</div>
+<div id="modal-root"></div>
+
+<script>
+const SUPA_URL = "https://suhickpatdyzetrgnsxu.supabase.co";
+const SUPA_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN1aGlja3BhdGR5emV0cmduc3h1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA2MTE2NTAsImV4cCI6MjA5NjE4NzY1MH0.ulYg_vKvP75qUFhL44KVoGiK9woUzIB7MEh8jwu33JI";
+const HEADERS  = {"Content-Type":"application/json","apikey":SUPA_KEY,"Authorization":"Bearer "+SUPA_KEY};
+const USER_ID  = "default_user";
+
+let tasks=[], completions={};
+let view="hoy", catFilter="Todas", priFilter="Todas", statusFilter="Todas";
+let weekOff=0, monthOff=0, historyDays=7;
+let loading=true;
+
+const CATS         = ["Business","Personal","Proyectos","Trabajo","Fitness"];
+const PRIORITIES   = [{v:"alta",l:"Alta"},{v:"media",l:"Media"},{v:"baja",l:"Baja"}];
+const STATUSES     = [{v:"pending",l:"Sin comenzar"},{v:"in_progress",l:"En progreso"},{v:"done",l:"Completada"}];
+const STATUS_CYCLE = ["pending","in_progress","done"];
+const RECUR_OPTS   = [
+  {v:"none",l:"Sin recurrencia"},{v:"daily",l:"Cada día"},{v:"weekdays",l:"Días entre semana (L-V)"},
+  {v:"mwf",l:"Lunes, Miércoles y Viernes"},{v:"tth",l:"Martes y Jueves"},
+  {v:"weekly",l:"Cada semana"},{v:"biweekly",l:"Cada dos semanas"},
+  {v:"monthly",l:"Cada mes"},{v:"custom",l:"Días personalizados"}
+];
+const DAY_NAMES  = ["Dom","Lun","Mar","Mié","Jue","Vie","Sáb"];
+const DAY_FULL   = ["Domingo","Lunes","Martes","Miércoles","Jueves","Viernes","Sábado"];
+const MONTH_NAMES= ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
+const VIEWS      = [
+  {v:"hoy",l:"Hoy"},{v:"manana",l:"Mañana"},{v:"semana",l:"Esta semana"},
+  {v:"mes",l:"Este mes"},{v:"todo",l:"Todo"},{v:"recurrentes",l:"Recurrentes"},
+  {v:"historial",l:"📋 Historial"}
+];
+
+// ── Date helpers ───────────────────────────────────────────────────────────
+const pad=n=>String(n).padStart(2,"0");
+const toStr=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const toDate=s=>{const[y,m,d]=s.split("-");return new Date(+y,+m-1,+d);};
+const todayStr=()=>toStr(new Date());
+const tomorrowStr=()=>{const n=new Date();n.setDate(n.getDate()+1);return toStr(n);};
+const fmtDate=d=>{if(!d)return"";const[y,m,dd]=d.split("-");return`${dd}/${m}/${y}`;};
+const fmtDateLong=d=>{if(!d)return"";const t=toDate(d);return`${DAY_FULL[t.getDay()]} ${t.getDate()} de ${MONTH_NAMES[t.getMonth()]}`;};
+const isOverdue=d=>d&&d<todayStr();
+const isWeekend=d=>{const day=toDate(d).getDay();return day===0||day===6;};
+const getWeekRange=(off=0)=>{
+  const n=new Date();n.setDate(n.getDate()-n.getDay()+1+off*7);
+  const s=new Date(n),e=new Date(n);e.setDate(e.getDate()+6);
+  return[toStr(s),toStr(e)];
+};
+const getMonthRange=(off=0)=>{
+  const n=new Date(),y=n.getFullYear(),m=n.getMonth()+off;
+  return[toStr(new Date(y,m,1)),toStr(new Date(y,m+1,0))];
+};
+const datesInRange=(s,e)=>{
+  const r=[],cur=toDate(s);
+  while(toStr(cur)<=e){r.push(toStr(new Date(cur)));cur.setDate(cur.getDate()+1);}
+  return r;
+};
+const offsetDate=(days)=>{const n=new Date();n.setDate(n.getDate()+days);return toStr(n);};
+
+// ── Recurrence ─────────────────────────────────────────────────────────────
+function occursOn(task,dateStr){
+  if(!task.due)return false;
+  if(dateStr<task.due)return false;
+  if(task.end_date&&dateStr>task.end_date)return false;
+  const r=task.recur||"none",dow=toDate(dateStr).getDay();
+  if(!r||r==="none") return dateStr===task.due;
+  if(r==="daily")    return true;
+  if(r==="weekdays") return dow>=1&&dow<=5;
+  if(r==="mwf")      return dow===1||dow===3||dow===5;
+  if(r==="tth")      return dow===2||dow===4;
+  if(r==="weekly")   {const d=Math.round((toDate(dateStr)-toDate(task.due))/86400000);return d%7===0;}
+  if(r==="biweekly") {const d=Math.round((toDate(dateStr)-toDate(task.due))/86400000);return d%14===0;}
+  if(r==="monthly")  {return toDate(task.due).getDate()===toDate(dateStr).getDate();}
+  if(r==="custom")   return(task.custom_days||[]).includes(dow);
+  return false;
+}
+const isRec=t=>t.recur&&t.recur!=="none";
+
+function calcRecurStats(task){
+  const end=task.end_date||todayStr();
+  if(!task.due)return{total:0,done:0,pct:0,streak:0};
+  const occ=datesInRange(task.due,end>todayStr()?todayStr():end).filter(d=>occursOn(task,d));
+  const done=occ.filter(d=>completions[`${task.id}_${d}`]==="done").length;
+  const pct=occ.length?Math.round(done/occ.length*100):0;
+  let streak=0,i=occ.length-1;
+  while(i>=0&&completions[`${task.id}_${occ[i]}`]==="done"){streak++;i--;}
+  return{total:occ.length,done,pct,streak};
+}
+
+// ── Status ─────────────────────────────────────────────────────────────────
+const getStatus=(task,dateStr)=>{
+  const key=isRec(task)?`${task.id}_${dateStr}`:`${task.id}`;
+  return completions[key]||"pending";
+};
+
+// ── "Hoy" includes in-progress tasks from past days ───────────────────────
+function shouldShowToday(task){
+  if(!task.due) return false;
+  // Recurring: check if today is an occurrence
+  if(isRec(task)) return occursOn(task, todayStr());
+  // Non-recurring: show if task date <= today AND not done AND (due today OR in progress)
+  const st = getStatus(task, task.due);
+  if(st==="done") return false;
+  if(st==="in_progress") return task.due <= todayStr(); // carry forward if in progress
+  // pending: show only if due today or overdue
+  return task.due <= todayStr();
+}
+
+// ── Supabase ───────────────────────────────────────────────────────────────
+const setSyncStatus=(msg,cls="")=>{
+  const el=document.getElementById("sync-status");
+  if(el){el.textContent=msg;el.className="sync "+cls;}
+};
+async function sbFetch(path,opts={}){
+  const res=await fetch(SUPA_URL+"/rest/v1/"+path,{headers:HEADERS,...opts});
+  if(!res.ok){const e=await res.text();throw new Error(e);}
+  const text=await res.text();
+  return text?JSON.parse(text):null;
+}
+async function loadAll(){
+  loading=true;render();
+  try{
+    const[t,c]=await Promise.all([
+      sbFetch(`tasks?user_id=eq.${USER_ID}&order=created_at.asc`),
+      sbFetch(`completions?select=occ_key,status`)
+    ]);
+    tasks=t||[];
+    completions={};
+    (c||[]).forEach(r=>{completions[r.occ_key]=r.status;});
+  }catch(e){setSyncStatus("Error al conectar con Supabase","error");}
+  loading=false;render();
+}
+async function deleteTask(id){
+  setSyncStatus("Eliminando…","saving");
+  try{
+    await sbFetch(`tasks?id=eq.${id}`,{method:"DELETE"});
+    tasks=tasks.filter(t=>t.id!==id);
+    setSyncStatus("Eliminado ✓");render();
+  }catch(e){setSyncStatus("Error al eliminar","error");}
+}
+async function saveCompletion(occKey,status){
+  setSyncStatus("Guardando…","saving");
+  try{
+    const parts=occKey.split("_");
+    const taskId=parts.length>=3?parts.slice(0,parts.length-1).join("_"):parts[0];
+    const uuidRe=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if(!uuidRe.test(taskId)){setSyncStatus("");return;}
+    const existing=await sbFetch(`completions?occ_key=eq.${encodeURIComponent(occKey)}`);
+    if(existing&&existing.length>0){
+      await sbFetch(`completions?occ_key=eq.${encodeURIComponent(occKey)}`,{method:"PATCH",body:JSON.stringify({status}),headers:{...HEADERS,"Prefer":"return=minimal"}});
+    }else{
+      await sbFetch(`completions`,{method:"POST",body:JSON.stringify({occ_key:occKey,status,task_id:taskId}),headers:{...HEADERS,"Prefer":"return=representation"}});
+    }
+    setSyncStatus("Guardado ✓");
+  }catch(e){setSyncStatus("Error al guardar estado","error");console.error(e);}
+}
+
+// ── Calendar ───────────────────────────────────────────────────────────────
+function gcalUrl(task){
+  const date=(task.due||"").replace(/-/g,"");
+  if(!date)return"#";
+  let dates;
+  if(task.cal_time){
+    const[h,m]=task.cal_time.split(":").map(Number);
+    const dur=parseInt(task.cal_duration)||60;
+    const eMin=h*60+m+dur;
+    const fmt=(H,M)=>`${date}T${pad(H)}${pad(M)}00`;
+    dates=`${fmt(h,m)}/${fmt(Math.floor(eMin/60)%24,eMin%60)}`;
+  }else{
+    const nd=toStr(new Date(toDate(task.due).getTime()+86400000)).replace(/-/g,"");
+    dates=`${date}/${nd}`;
+  }
+  const p=new URLSearchParams({action:"TEMPLATE",text:task.title,dates});
+  if(task.notes)p.set("details",task.notes);
+  return`https://calendar.google.com/calendar/render?${p.toString()}`;
+}
+function buildICS(tList){
+  const stamp=new Date().toISOString().replace(/[-:.]/g,"").slice(0,15)+"Z";
+  let lines=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//ProductivityTracker//EN","CALSCALE:GREGORIAN"];
+  tList.forEach(t=>{
+    const date=(t.due||"").replace(/-/g,"");if(!date)return;
+    let ds,de;
+    if(t.cal_time){const[h,m]=t.cal_time.split(":").map(Number),dur=parseInt(t.cal_duration)||60,em=h*60+m+dur;ds=`${date}T${pad(h)}${pad(m)}00`;de=`${date}T${pad(Math.floor(em/60)%24)}${pad(em%60)}00`;}
+    else{ds=date;de=toStr(new Date(toDate(t.due).getTime()+86400000)).replace(/-/g,"");}
+    lines.push("BEGIN:VEVENT",`UID:ptrack-${t.id}-${date}@tracker`,`DTSTAMP:${stamp}`,
+      t.cal_time?`DTSTART:${ds}`:`DTSTART;VALUE=DATE:${ds}`,
+      t.cal_time?`DTEND:${de}`:`DTEND;VALUE=DATE:${de}`,
+      `SUMMARY:${t.title}`,t.notes?`DESCRIPTION:${t.notes}`:"","END:VEVENT");
+  });
+  lines.push("END:VCALENDAR");
+  return lines.filter(Boolean).join("\r\n");
+}
+function downloadICS(){
+  const calTasks=tasks.filter(t=>t.add_to_calendar&&t.due);
+  const blob=new Blob([buildICS(calTasks)],{type:"text/calendar"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");a.href=url;a.download="tareas.ics";a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ── Metrics ────────────────────────────────────────────────────────────────
+function metricFor(d){
+  let total=0,done=0;
+  tasks.forEach(t=>{if(occursOn(t,d)){total++;if(getStatus(t,d)==="done")done++;}});
+  return{total,done,pct:total?Math.round(done/total*100):0};
+}
+function rangeMetric(s,e){
+  const seen=new Set();let total=0,done=0;
+  datesInRange(s,e).forEach(d=>tasks.forEach(t=>{
+    const k=`${t.id}_${d}`;
+    if(occursOn(t,d)&&!seen.has(k)){seen.add(k);total++;if(getStatus(t,d)==="done")done++;}
+  }));
+  return{total,done,pct:total?Math.round(done/total*100):0};
+}
+const barColor=p=>p>=80?"#639922":p>=40?"#ba7517":"#e24b4a";
+
+// ── Visible items ──────────────────────────────────────────────────────────
+function getVisibleItems(){
+  const filterOk=(task,dateStr)=>{
+    const catOk=catFilter==="Todas"||task.cat===catFilter;
+    const priOk=priFilter==="Todas"||task.priority===priFilter;
+    const stOk =statusFilter==="Todas"||getStatus(task,dateStr||todayStr())===statusFilter;
+    return catOk&&priOk&&stOk;
+  };
+  if(view==="recurrentes") return tasks.filter(t=>isRec(t)&&(catFilter==="Todas"||t.cat===catFilter)&&(priFilter==="Todas"||t.priority===priFilter));
+  if(view==="historial")   return buildHistory();
+  if(view==="todo")        return tasks.filter(t=>filterOk(t,t.due)).sort((a,b)=>({alta:0,media:1,baja:2}[a.priority]-{alta:0,media:1,baja:2}[b.priority]));
+
+  let range=[];
+  if(view==="hoy"){
+    // Special: include tasks that are in_progress from past days
+    const catOk=t=>catFilter==="Todas"||t.cat===catFilter;
+    const priOk=t=>priFilter==="Todas"||t.priority===priFilter;
+    const stOk =(t,d)=>statusFilter==="Todas"||getStatus(t,d)===statusFilter;
+    return tasks
+      .filter(t=>shouldShowToday(t)&&catOk(t)&&priOk(t))
+      .filter(t=>stOk(t,isRec(t)?todayStr():t.due))
+      .map(t=>({...t,occDate:todayStr()}))
+      .sort((a,b)=>{
+        const so={done:2,in_progress:1,pending:0};
+        const sa=getStatus(a,isRec(a)?todayStr():a.due);
+        const sb=getStatus(b,isRec(b)?todayStr():b.due);
+        if(so[sa]!==so[sb])return so[sa]-so[sb];
+        return({alta:0,media:1,baja:2}[a.priority])-({alta:0,media:1,baja:2}[b.priority]);
+      });
+  }
+  else if(view==="manana") range=[tomorrowStr()];
+  else if(view==="semana") range=datesInRange(...getWeekRange(weekOff));
+  else if(view==="mes")    range=datesInRange(...getMonthRange(monthOff));
+
+  const seen=new Set(),items=[];
+  tasks.forEach(task=>{
+    for(const d of range){
+      if(occursOn(task,d)){
+        if(!seen.has(task.id)){
+          seen.add(task.id);
+          if(filterOk(task,d))items.push({...task,occDate:d});
+        }
+        break;
+      }
+    }
+  });
+  return items.sort((a,b)=>{
+    const so={done:2,in_progress:1,pending:0};
+    const sa=getStatus(a,a.occDate),sb=getStatus(b,b.occDate);
+    if(so[sa]!==so[sb])return so[sa]-so[sb];
+    return({alta:0,media:1,baja:2}[a.priority])-({alta:0,media:1,baja:2}[b.priority]);
+  });
+}
+
+// ── History builder ────────────────────────────────────────────────────────
+function buildHistory(){
+  // Returns array of {date, tasks[]} for days before today that had completed tasks
+  const pastDates=datesInRange(offsetDate(-historyDays), offsetDate(-1)).reverse();
+  const groups=[];
+  pastDates.forEach(d=>{
+    const doneTasks=[];
+    tasks.forEach(task=>{
+      const catOk=catFilter==="Todas"||task.cat===catFilter;
+      const priOk=priFilter==="Todas"||task.priority===priFilter;
+      if(!catOk||!priOk)return;
+      // For recurring tasks, check if it occurred that day and was done
+      if(isRec(task)){
+        if(occursOn(task,d)&&completions[`${task.id}_${d}`]==="done")
+          doneTasks.push({...task,occDate:d});
+      } else {
+        // Non-recurring: show on its due date if completed
+        if(task.due===d&&getStatus(task,d)==="done")
+          doneTasks.push({...task,occDate:d});
+      }
+    });
+    if(doneTasks.length>0) groups.push({date:d,tasks:doneTasks});
+  });
+  return groups; // array of groups, not flat tasks
+}
+
+// ── Render ─────────────────────────────────────────────────────────────────
+function render(){
+  renderMetrics();renderAlerts();renderViewNav();renderPeriodNav();
+  renderFilters();renderExportBar();renderTaskList();
+}
+function renderMetrics(){
+  const tm=metricFor(todayStr()),wm=rangeMetric(...getWeekRange(0)),mm=rangeMetric(...getMonthRange(0));
+  document.getElementById("metrics").innerHTML=([["Hoy",tm],["Esta semana",wm],["Este mes",mm]]).map(([lbl,m])=>`
+    <div class="metric ${m.pct===100&&m.total?"green":""}">
+      <div class="metric-label">${lbl}</div>
+      <div class="metric-val">${m.done}/${m.total}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${m.pct}%;background:${barColor(m.pct)}"></div></div>
+      <div class="metric-pct">${m.pct}% completado</div>
+    </div>`).join("");
+}
+function renderAlerts(){
+  const ov=tasks.filter(t=>!isRec(t)&&getStatus(t,t.due)!=="done"&&t.due&&isOverdue(t.due)).length;
+  document.getElementById("alert-bar").innerHTML=ov>0?`<div class="alert">⚠ ${ov} tarea${ov>1?"s":""} vencida${ov>1?"s":""} sin completar</div>`:"";
+}
+function renderViewNav(){
+  document.getElementById("view-nav").innerHTML=VIEWS.map(v=>`
+    <button class="vbtn ${view===v.v?"active":""}" onclick="setView('${v.v}')">${v.l}</button>`).join("");
+}
+function renderPeriodNav(){
+  let html="";
+  const weekRange=getWeekRange(weekOff);
+  const weekLbl=weekOff===0?"Esta semana":weekOff===1?"Siguiente semana":weekOff===-1?"Semana pasada":`${fmtDate(weekRange[0]).slice(0,5)}–${fmtDate(weekRange[1]).slice(0,5)}`;
+  const n=new Date(),mIdx=n.getMonth()+monthOff,mY=n.getFullYear()+Math.floor(mIdx/12);
+  const monthLbl=`${MONTH_NAMES[((mIdx%12)+12)%12]} ${mY}`;
+  if(view==="semana") html=`<div class="nav-row"><button class="nav-arrow" onclick="setWeekOff(${weekOff-1})">‹</button><span class="nav-lbl">${weekLbl}</span><button class="nav-arrow" onclick="setWeekOff(${weekOff+1})">›</button></div>`;
+  if(view==="mes")    html=`<div class="nav-row"><button class="nav-arrow" onclick="setMonthOff(${monthOff-1})">‹</button><span class="nav-lbl">${monthLbl}</span><button class="nav-arrow" onclick="setMonthOff(${monthOff+1})">›</button></div>`;
+  if(view==="historial") html=`<div class="nav-row" style="justify-content:flex-end"><span style="font-size:12px;color:#999">Últimos</span><button class="nav-arrow ${historyDays===7?"active":""}" onclick="setHistoryDays(7)">7d</button><button class="nav-arrow ${historyDays===14?"active":""}" onclick="setHistoryDays(14)">14d</button><button class="nav-arrow ${historyDays===30?"active":""}" onclick="setHistoryDays(30)">30d</button></div>`;
+  document.getElementById("period-nav").innerHTML=html;
+}
+function renderFilters(){
+  // Hide status filter on historial (always "done")
+  const showStatus = view!=="historial";
+  document.getElementById("cat-filter").innerHTML=["Todas",...CATS].map(c=>`
+    <button class="chip ${catFilter===c?"active":""}" onclick="setCat('${c}')">${c}</button>`).join("");
+  document.getElementById("pri-filter").innerHTML=[{v:"Todas",l:"Prioridad"},...PRIORITIES].map(p=>`
+    <button class="chip ${priFilter===p.v?"active "+(p.v!=="Todas"?p.v:""):""}" onclick="setPri('${p.v}')">${p.l}</button>`).join("");
+  document.getElementById("status-filter").innerHTML=showStatus?[{v:"Todas",l:"Estado"},...STATUSES].map(s=>`
+    <button class="chip ${statusFilter===s.v?"active "+(s.v!=="Todas"?s.v:""):""}" onclick="setStatus('${s.v}')">${s.l}</button>`).join(""):"";
+}
+function renderExportBar(){
+  const calTasks=tasks.filter(t=>t.add_to_calendar&&t.due);
+  document.getElementById("export-bar").innerHTML=calTasks.length>0&&view!=="recurrentes"&&view!=="historial"?`
+    <div class="export-bar"><button class="export-btn" onclick="downloadICS()">⬇ Exportar .ics (${calTasks.length})</button></div>`:"";
+}
+
+function renderTaskList(){
+  const el=document.getElementById("task-list");
+  if(loading){el.innerHTML=`<div class="loader"><div class="spinner"></div><br>Cargando tareas…</div>`;return;}
+  const items=getVisibleItems();
+
+  // ── Historial view ──
+  if(view==="historial"){
+    if(!items.length){
+      el.innerHTML=`<div class="empty">📋<br>No hay tareas completadas en este período</div>`;return;
+    }
+    el.innerHTML=items.map(group=>{
+      const cards=group.tasks.map(task=>{
+        const recurLbl=isRec(task)?(RECUR_OPTS.find(o=>o.v===task.recur)?.l||""):"";
+        return`<div class="history-card">
+          <div class="card-body">
+            <div class="card-title done">${esc(task.title)}</div>
+            <div class="badges">
+              <span class="badge ${task.priority}">${task.priority==="alta"?"Alta":task.priority==="media"?"Media":"Baja"}</span>
+              <span class="badge">${esc(task.cat)}</span>
+              ${isRec(task)?`<span class="badge recur">🔁 ${recurLbl}</span>`:""}
+              <span class="badge" style="background:#eaf3de;color:#3b6d11;border-color:#97c459">✓ Completada</span>
+            </div>
+          </div>
+          <div class="card-actions">
+            <button class="icon-btn" onclick="openForm('${task.id}')">✏</button>
+          </div>
+        </div>`;
+      }).join("");
+      return`<div class="history-group">
+        <div class="history-date">
+          ${fmtDateLong(group.date)}
+          <span class="count">${group.tasks.length} tarea${group.tasks.length>1?"s":""}</span>
+        </div>
+        ${cards}
+      </div>`;
+    }).join("");
+    return;
+  }
+
+  // ── Recurrentes view ──
+  if(view==="recurrentes"){
+    if(!items.length){el.innerHTML=`<div class="empty">🔁<br>No hay tareas recurrentes</div>`;return;}
+    el.innerHTML=items.map(task=>{
+      const st=calcRecurStats(task);
+      const recurLbl=RECUR_OPTS.find(o=>o.v===task.recur)?.l||"";
+      const customLbl=task.recur==="custom"&&task.custom_days?.length?` · ${task.custom_days.map(d=>DAY_NAMES[d]).join(", ")}`:""
+      return`<div class="rec-card">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:8px">
+          <div>
+            <div style="font-size:14.5px;font-weight:500;margin-bottom:5px">${esc(task.title)}</div>
+            <div class="badges">
+              <span class="badge ${task.priority}">${task.priority==="alta"?"Alta":task.priority==="media"?"Media":"Baja"}</span>
+              <span class="badge">${esc(task.cat)}</span>
+              <span class="badge recur">🔁 ${recurLbl}${customLbl}</span>
+              ${task.due?`<span class="badge">Desde ${fmtDate(task.due)}${task.end_date?" hasta "+fmtDate(task.end_date):""}</span>`:""}
+            </div>
+          </div>
+          <div style="display:flex;gap:4px">
+            <button class="icon-btn" onclick="openForm('${task.id}')">✏</button>
+            <button class="icon-btn del" onclick="confirmDel('${task.id}')">🗑</button>
+          </div>
+        </div>
+        <div class="rec-stats">
+          <div class="rec-stat"><div class="rec-stat-label">Ocurrencias</div><div class="rec-stat-val">${st.total}</div></div>
+          <div class="rec-stat"><div class="rec-stat-label">Completadas</div><div class="rec-stat-val">${st.done}</div></div>
+          <div class="rec-stat"><div class="rec-stat-label">Racha</div><div class="rec-stat-val">${st.streak}d</div></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:#777;margin-bottom:4px">
+          <span>Cumplimiento</span><span style="font-weight:600;color:${barColor(st.pct)}">${st.pct}%</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill" style="width:${st.pct}%;background:${barColor(st.pct)}"></div></div>
+      </div>`;
+    }).join("");
+    return;
+  }
+
+  // ── Normal views ──
+  if(!items.length){el.innerHTML=`<div class="empty">✓<br>No hay tareas en este período</div>`;return;}
+  el.innerHTML=items.map(task=>{
+    const dateKey=isRec(task)?task.occDate:(task.due||todayStr());
+    const st=getStatus(task,dateKey);
+    const over=st!=="done"&&!isRec(task)&&task.due&&isOverdue(task.due)&&st!=="in_progress";
+    const carriedOver=!isRec(task)&&task.due&&task.due<todayStr()&&st==="in_progress";
+    const stLbl=st==="pending"?"Sin comenzar":st==="in_progress"?"En progreso":"Completada";
+    const recurLbl=isRec(task)?(RECUR_OPTS.find(o=>o.v===task.recur)?.l||""):"";
+    const customLbl=task.recur==="custom"&&task.custom_days?.length?` · ${task.custom_days.map(d=>DAY_NAMES[d]).join(", ")}`:""
+    const gcal=task.add_to_calendar&&task.due?`<a class="gcal-btn" href="${gcalUrl(task)}" target="_blank">📅 GCal</a>`:"";
+    return`<div class="card ${st==="done"?"done-card":""} ${over?"overdue":""} ${st==="in_progress"?"in-progress-card":""}">
+      <div class="card-body">
+        <div class="card-title ${st==="done"?"done":""}">${esc(task.title)}</div>
+        <div class="badges">
+          <span class="badge ${task.priority}">${task.priority==="alta"?"Alta":task.priority==="media"?"Media":"Baja"}</span>
+          <span class="badge">${esc(task.cat)}</span>
+          ${isRec(task)?`<span class="badge recur">🔁 ${recurLbl}${customLbl}</span>`:""}
+          ${!isRec(task)&&task.due?`<span class="badge ${over?"overdue":""}">${over?"Vencida · ":""}${fmtDate(task.due)}${task.end_date?" → "+fmtDate(task.end_date):""}</span>`:""}
+          ${carriedOver?`<span class="badge in-progress">↩ Arrastrada desde ${fmtDate(task.due)}</span>`:""}
+          ${isRec(task)&&task.end_date?`<span class="badge">Hasta ${fmtDate(task.end_date)}</span>`:""}
+          ${task.notes?`<span class="badge" style="max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(task.notes)}</span>`:""}
+        </div>
+      </div>
+      <div class="card-actions">
+        <button class="status-btn ${st}" onclick="cycleStatus('${task.id}','${dateKey}')">${stLbl}</button>
+        ${gcal}
+        <button class="icon-btn" onclick="openForm('${task.id}')">✏</button>
+        <button class="icon-btn del" onclick="confirmDel('${task.id}')">🗑</button>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+const esc=s=>String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+
+// ── Actions ────────────────────────────────────────────────────────────────
+function setView(v){view=v;render();}
+function setWeekOff(n){weekOff=n;render();}
+function setMonthOff(n){monthOff=n;render();}
+function setCat(c){catFilter=c;render();}
+function setPri(p){priFilter=p;render();}
+function setStatus(s){statusFilter=s;render();}
+function setHistoryDays(n){historyDays=n;render();}
+
+async function cycleStatus(taskId,dateKey){
+  const task=tasks.find(t=>t.id===taskId);
+  if(!task)return;
+  const key=isRec(task)?`${taskId}_${dateKey}`:taskId;
+  const cur=completions[key]||"pending";
+  const next=STATUS_CYCLE[(STATUS_CYCLE.indexOf(cur)+1)%STATUS_CYCLE.length];
+  completions[key]=next;
+  render();
+  await saveCompletion(key,next);
+}
+
+function confirmDel(id){
+  document.getElementById("modal-root").innerHTML=`
+    <div class="overlay" onclick="if(event.target===this)closeModal()">
+      <div class="modal confirm-modal">
+        <span class="icon">🗑</span>
+        <h2 style="margin-bottom:6px">¿Eliminar esta tarea?</h2>
+        <p style="font-size:13px;color:#777;margin-bottom:1.25rem">Esta acción no se puede deshacer.</p>
+        <div class="form-row">
+          <button class="cancel-btn" onclick="closeModal()">Cancelar</button>
+          <button class="save-btn" style="background:#e24b4a" onclick="doDelete('${id}')">Eliminar</button>
+        </div>
+      </div>
+    </div>`;
+}
+async function doDelete(id){closeModal();tasks=tasks.filter(t=>t.id!==id);render();await deleteTask(id);}
+function closeModal(){document.getElementById("modal-root").innerHTML="";}
+
+// ── Form ───────────────────────────────────────────────────────────────────
+function openForm(taskId){
+  const task=taskId?tasks.find(t=>t.id===taskId):null;
+  const f=task?{
+    title:task.title,cat:task.cat,priority:task.priority,
+    due:task.due||"",end_date:task.end_date||"",
+    recur:task.recur||"none",custom_days:task.custom_days||[],
+    notes:task.notes||"",add_to_calendar:!!task.add_to_calendar,
+    cal_time:task.cal_time||"",cal_duration:task.cal_duration||""
+  }:{title:"",cat:"Trabajo",priority:"media",due:todayStr(),end_date:"",recur:"none",custom_days:[],notes:"",add_to_calendar:false,cal_time:"",cal_duration:""};
+  renderForm(f,taskId||null);
+}
+function renderForm(f,taskId){
+  const recurOptions=RECUR_OPTS.map(o=>`<option value="${o.v}" ${f.recur===o.v?"selected":""}>${o.l}</option>`).join("");
+  const catOptions=CATS.map(c=>`<option value="${c}" ${f.cat===c?"selected":""}>${c}</option>`).join("");
+  const customDaysHtml=f.recur==="custom"?`<div><label class="form-label">Días de la semana</label><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">${DAY_FULL.map((d,i)=>`<button type="button" class="day-btn ${f.custom_days.includes(i)?"active":""}" onclick="toggleDay(${i})">${d}</button>`).join("")}</div></div>`:"";
+  const calFields=f.add_to_calendar?`<div class="form-grid" style="margin-top:10px"><div><label class="form-label">Hora</label><input class="form-input" type="time" id="f-caltime" value="${esc(f.cal_time)}"></div><div><label class="form-label">Duración (min)</label><input class="form-input" type="number" min="5" step="5" id="f-caldur" value="${esc(f.cal_duration)}" placeholder="60"></div></div>`:"";
+  document.getElementById("modal-root").innerHTML=`
+    <div class="overlay" onclick="if(event.target===this)closeModal()">
+      <div class="modal">
+        <h2>${taskId?"Editar tarea":"Nueva tarea"}</h2>
+        <label class="form-label">Título</label>
+        <input class="form-input" id="f-title" value="${esc(f.title)}" placeholder="¿Qué tienes que hacer?">
+        <div class="form-grid">
+          <div><label class="form-label">Categoría</label><select class="form-input" id="f-cat">${catOptions}</select></div>
+          <div><label class="form-label">Prioridad</label>
+            <select class="form-input" id="f-pri">
+              <option value="alta" ${f.priority==="alta"?"selected":""}>Alta</option>
+              <option value="media" ${f.priority==="media"?"selected":""}>Media</option>
+              <option value="baja" ${f.priority==="baja"?"selected":""}>Baja</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-grid">
+          <div><label class="form-label">Fecha de inicio</label><input class="form-input" type="date" id="f-due" value="${f.due}"></div>
+          <div><label class="form-label">Fecha de fin</label><input class="form-input" type="date" id="f-end" value="${f.end_date}"></div>
+        </div>
+        <label class="form-label">Recurrencia</label>
+        <select class="form-input" id="f-recur" onchange="updateFormRecur()">${recurOptions}</select>
+        <div id="f-custom-days">${customDaysHtml}</div>
+        <label class="form-label">Notas (opcional)</label>
+        <input class="form-input" id="f-notes" value="${esc(f.notes)}" placeholder="Contexto o detalles…">
+        <div class="cal-toggle-row">
+          <input type="checkbox" id="f-cal" ${f.add_to_calendar?"checked":""} onchange="updateFormCal()">
+          <label for="f-cal">📅 Agregar al calendario</label>
+        </div>
+        <div id="f-cal-fields">${calFields}</div>
+        <div class="form-row">
+          <button class="cancel-btn" onclick="closeModal()">Cancelar</button>
+          <button class="save-btn" onclick="submitForm('${taskId||""}')">Guardar</button>
+        </div>
+      </div>
+    </div>`;
+  window._formCustomDays=[...(f.custom_days||[])];
+}
+function updateFormRecur(){
+  const r=document.getElementById("f-recur")?.value;
+  const el=document.getElementById("f-custom-days");
+  if(!el)return;
+  el.innerHTML=r==="custom"?`<div><label class="form-label">Días de la semana</label><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">${DAY_FULL.map((d,i)=>`<button type="button" class="day-btn ${(window._formCustomDays||[]).includes(i)?"active":""}" onclick="toggleDay(${i})">${d}</button>`).join("")}</div></div>`:"";
+}
+function updateFormCal(){
+  const checked=document.getElementById("f-cal")?.checked;
+  const el=document.getElementById("f-cal-fields");
+  if(!el)return;
+  el.innerHTML=checked?`<div class="form-grid" style="margin-top:10px"><div><label class="form-label">Hora</label><input class="form-input" type="time" id="f-caltime"></div><div><label class="form-label">Duración (min)</label><input class="form-input" type="number" min="5" step="5" id="f-caldur" placeholder="60"></div></div>`:"";
+}
+function toggleDay(i){
+  const days=window._formCustomDays||[];
+  window._formCustomDays=days.includes(i)?days.filter(x=>x!==i):[...days,i];
+  updateFormRecur();
+}
+async function submitForm(taskId){
+  const title=document.getElementById("f-title")?.value?.trim();
+  if(!title){alert("El título es requerido");return;}
+  const fields={
+    title,cat:document.getElementById("f-cat").value,
+    priority:document.getElementById("f-pri").value,
+    due:document.getElementById("f-due").value||null,
+    end_date:document.getElementById("f-end").value||null,
+    recur:document.getElementById("f-recur").value,
+    custom_days:[...(window._formCustomDays||[])],
+    notes:document.getElementById("f-notes").value||"",
+    add_to_calendar:!!document.getElementById("f-cal")?.checked,
+    cal_time:document.getElementById("f-caltime")?.value||"",
+    cal_duration:document.getElementById("f-caldur")?.value||""
+  };
+  closeModal();setSyncStatus("Guardando…","saving");
+  try{
+    if(taskId){
+      await sbFetch(`tasks?id=eq.${taskId}`,{method:"PATCH",body:JSON.stringify(fields),headers:{...HEADERS,"Prefer":"return=minimal"}});
+      tasks=tasks.map(t=>t.id===taskId?{...t,...fields}:t);
+      setSyncStatus("Guardado ✓");
+    }else{
+      const row={user_id:USER_ID,...fields};
+      const res=await sbFetch(`tasks`,{method:"POST",body:JSON.stringify(row),headers:{...HEADERS,"Prefer":"return=representation"}});
+      tasks=[...tasks,res[0]];
+      setSyncStatus("Guardado ✓");
+    }
+  }catch(e){setSyncStatus("Error al guardar","error");console.error(e);}
+  render();
+}
+
+loadAll();
+</script>
+</body>
+</html>
